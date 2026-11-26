@@ -889,23 +889,64 @@
       renderizarRubrica();
     }
 
-    async function blanquearVotosPublicoGeneral() {
-      const confirmacion = confirm("⚠️ ATENCIÓN: ¿Estás seguro de blanquear TODOS los votos del público?");
+async function blanquearVotosPublicoGeneral() {
+      const confirmacion = confirm(
+        "⚠️ ATENCIÓN: ¿Estás seguro de blanquear TODOS los votos e inversiones del público?\n\n" +
+        "(Las notas docentes de $100.000 por punto y los proyectos cargados NO se borran)."
+      );
 
       if (!confirmacion) return;
 
       try {
-        const { error } = await _supabase
+        // 1. Contamos cuántos registros hay antes de borrar
+        const { data: votosAntes, error: errSelV } = await _supabase
+          .from('votos_publico')
+          .select('id');
+        if (errSelV) throw errSelV;
+
+        const { data: invAntes, error: errSelI } = await _supabase
+          .from('inversiones_simuladas')
+          .select('id');
+        if (errSelI) throw errSelI;
+
+        // 2. Borramos solo votos del público e inversiones simuladas (sin tocar evaluaciones ni proyectos)
+        const { data: votosBorrados, error: errDelV } = await _supabase
           .from('votos_publico')
           .delete()
-          .neq('id', 0);
+          .not('id', 'is', null)
+          .select('id');
+        if (errDelV) throw errDelV;
 
-        if (error) throw error;
+        const { data: invBorradas, error: errDelI } = await _supabase
+          .from('inversiones_simuladas')
+          .delete()
+          .not('id', 'is', null)
+          .select('id');
+        if (errDelI) throw errDelI;
 
-        alert("¡Votos del público blanqueados con éxito!");
+        const totalVotos = (votosAntes || []).length;
+        const totalInv = (invAntes || []).length;
+        const delVotos = (votosBorrados || []).length;
+        const delInv = (invBorradas || []).length;
+
+        // 3. Verificamos si Supabase RLS bloqueó el borrado silenciosamente
+        if ((totalVotos > 0 && delVotos === 0) || (totalInv > 0 && delInv === 0)) {
+          alert(
+            "⚠️ Supabase no permitió borrar los registros (bloqueo por política RLS).\n" +
+            `Votos eliminados: ${delVotos} de ${totalVotos}\n` +
+            `Inversiones eliminadas: ${delInv} de ${totalInv}`
+          );
+          return;
+        }
+
+        await cargarDatos();
+        alert(
+          `✅ ¡Listo para la muestra! Se blanquearon ${delVotos} votos y ${delInv} inversiones del público.\n` +
+          `La base técnica de $100.000 por punto de nota docente quedó intacta.`
+        );
       } catch (err) {
-        console.error("Error al blanquear votos:", err);
-        alert("Ocurrió un error al blanquear los votos: " + (err.message || err));
+        console.error("Error al blanquear votos e inversiones:", err);
+        alert("Ocurrió un error al blanquear: " + (err.message || err));
       }
     }
 
