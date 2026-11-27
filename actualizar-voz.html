@@ -897,9 +897,10 @@
       const datosConVelocidad = Object.assign({ velocidad: 0.95 }, datos);
       const plantillaHtml = document.getElementById("plantilla-actualizada").innerHTML.trim();
       const jsonFormateado = "\n" + JSON.stringify(datosConVelocidad, null, 2) + "\n  ";
+      // Usar función de reemplazo evita que "$1.000", "$2.500" o "$&" en los textos sean interpretados como patrones.
       return plantillaHtml.replace(
         /(<script[^>]*id=["']datos-incrustados["'][^>]*>)[\s\S]*?(<\/script>)/i,
-        `$1${jsonFormateado}$2`
+        (_, apertura, cierre) => `${apertura}${jsonFormateado}${cierre}`
       );
     }
 
