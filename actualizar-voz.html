@@ -1,0 +1,907 @@
+HTML
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Actualizador de Archivos de Voz — Stand</title>
+  <style>
+    :root {
+      --bg: #11161d;
+      --card: #1a222d;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2d3748;
+      --ok: #10b981;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    h1 { font-size: 1.65rem; margin-top: 10px; color: #fff; }
+    .subtitle { color: var(--muted); font-size: 0.96rem; margin-top: 6px; line-height: 1.45; }
+    .caja-carga {
+      margin-top: 20px;
+      background: #131922;
+      border: 1px dashed var(--accent);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #fde68a;
+    }
+    input[type="file"] {
+      width: 100%;
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.95rem;
+    }
+    .acciones {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .btn-actualizar {
+      flex: 1;
+      min-width: 220px;
+      background: var(--ok);
+      color: #06281e;
+    }
+    .estado {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #0d1117;
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      line-height: 1.45;
+      min-height: 46px;
+    }
+    .ok { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+    .err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <span class="badge">Herramienta rápida para el stand</span>
+    <h1>Actualizador de Archivos de Voz</h1>
+    <p class="subtitle">
+      Seleccioná uno o varios archivos <strong>.html</strong> viejos de los chicos (los que se cortaban). Se extraerán sus datos cargados y se descargará la versión nueva con lectura por tramos sin cortes.
+    </p>
+
+    <div class="caja-carga">
+      <label for="inp-archivos">Elegí los archivos .html a actualizar (podés seleccionar varios a la vez)</label>
+      <input type="file" id="inp-archivos" accept=".html,text/html" multiple />
+
+      <div class="acciones">
+        <button type="button" class="btn-actualizar" id="btn-procesar">⚡ Actualizar y descargar versión sin cortes</button>
+      </div>
+    </div>
+
+    <div class="estado" id="estado">Esperando archivo(s) .html...</div>
+  </div>
+
+  <!-- Plantilla base actualizada con lectura por tramos sin cortes -->
+  <template id="plantilla-actualizada">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mi Voz — Plan de Negocios del Stand</title>
+  <style>
+    :root {
+      --bg: #11161d;
+      --card: #1a222d;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #2d3748;
+      --ok: #10b981;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 18px;
+    }
+    .container {
+      width: 100%;
+      max-width: 920px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 26px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+    }
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      background: #232d3b;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.activa {
+      background: var(--accent);
+      color: #111;
+      border-color: var(--accent);
+    }
+    .panel { display: none; }
+    .panel.activa { display: block; }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+    }
+    .meta-linea {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .precio-pill {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    h1 { font-size: 1.7rem; margin-top: 8px; color: #fff; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .barra-voz {
+      background: #131922;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .barra-voz label {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .barra-voz select {
+      flex: 1;
+      min-width: 190px;
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+    .btn-probar-voz {
+      background: #2d3748;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .respuesta-box {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px 20px;
+      min-height: 115px;
+      margin-bottom: 18px;
+      font-size: 1.15rem;
+      line-height: 1.55;
+      display: flex;
+      align-items: center;
+    }
+    .controles-voz {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-mic {
+      flex: 1;
+      min-width: 220px;
+      background: var(--accent);
+      color: #111;
+      padding: 15px 20px;
+      font-size: 1.05rem;
+    }
+    .btn-mic:hover { background: var(--accent-hover); }
+    .btn-mic.escuchando { background: #ef4444; color: #fff; }
+    .btn-stop {
+      background: #374151;
+      color: #fff;
+      padding: 15px 20px;
+    }
+    .preguntas-titulo {
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .grid-preguntas {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+    }
+    .btn-pregunta {
+      background: #232d3b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 14px 16px;
+      text-align: left;
+      line-height: 1.35;
+    }
+    .btn-pregunta:hover {
+      border-color: var(--accent);
+      background: #293546;
+    }
+    .etapa-tag {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .etapa-titulo-btn {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #f9fafb;
+      margin-bottom: 5px;
+    }
+    .etapa-preg-btn {
+      display: block;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      font-weight: 400;
+    }
+    .estado {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: right;
+    }
+    .aviso-voz-texto {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .aviso-voz-texto ul { margin-top: 6px; margin-left: 18px; }
+    .aviso-voz-texto li { margin-bottom: 4px; }
+    .fila-dos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .campo-grupo { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e5e7eb;
+      margin-bottom: 6px;
+    }
+    input[type="text"], textarea, select.campo-select {
+      width: 100%;
+      background: #0d1117;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .qa-card {
+      background: #131922;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .qa-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .etapa-badge-ed {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .etapa-titulo-ed { font-size: 0.98rem; font-weight: 700; color: #fff; }
+    .btn-quitar {
+      background: #7f1d1d;
+      color: #fecaca;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+    }
+    .btn-agregar {
+      background: #1f2937;
+      color: var(--text);
+      border: 1px dashed var(--accent);
+      padding: 10px 16px;
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    .acciones-guardar { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-guardar {
+      flex: 1;
+      min-width: 200px;
+      background: var(--ok);
+      color: #06281e;
+      padding: 13px 18px;
+      font-size: 1rem;
+    }
+    .btn-descargar {
+      flex: 1;
+      min-width: 210px;
+      background: var(--blue);
+      color: #fff;
+      padding: 13px 18px;
+      font-size: 1rem;
+    }
+    .btn-reset { background: #374151; color: #fff; padding: 13px 16px; }
+    .msg-guardado { margin-top: 12px; font-size: 0.92rem; color: var(--ok); min-height: 20px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn activa" data-tab="stand">🗣️ Modo Stand (Público)</button>
+      <button class="tab-btn" data-tab="editor">✏️ Cargar / Editar Proyecto</button>
+    </div>
+    <div class="panel activa" id="panel-stand">
+      <header>
+        <div class="meta-linea">
+          <span class="badge" id="badge-autor">Alumno / Proyecto Personal</span>
+          <span class="precio-pill" id="pill-precio">Precio base: A consultar</span>
+        </div>
+        <h1 id="titulo-proyecto">Nombre del Proyecto</h1>
+        <p class="subtitle">Tocá una etapa o usá el micrófono para conocer el plan de negocios</p>
+      </header>
+      <div class="barra-voz">
+        <label for="sel-voz-stand">🔊 Voz del dispositivo:</label>
+        <select id="sel-voz-stand"></select>
+        <button type="button" class="btn-probar-voz" id="btn-probar-stand">▶ Probar voz</button>
+      </div>
+      <div class="respuesta-box" id="caja-respuesta">¡Hola! Tocá cualquiera de los botones de abajo o apretá "Hacer pregunta por voz".</div>
+      <div class="controles-voz">
+        <button class="btn-mic" id="btn-mic">🎤 Hacer pregunta por voz</button>
+        <button class="btn-stop" id="btn-stop">⏹ Silenciar voz</button>
+      </div>
+      <div class="preguntas-titulo">Etapas del plan de negocios (tocá para escuchar)</div>
+      <div class="grid-preguntas" id="lista-preguntas"></div>
+      <div class="estado" id="estado-voz">Modo local listo (sin conexión requerida)</div>
+    </div>
+    <div class="panel" id="panel-editor">
+      <header>
+        <span class="badge">Plan de negocios personal</span>
+        <h1>Configurar Mi Proyecto</h1>
+        <p class="subtitle">Completá tus datos, el precio base y las respuestas sintetizadas de cada etapa.</p>
+      </header>
+      <div class="aviso-voz-texto">
+        <strong>Claves para que la voz suene clara y no se trunque:</strong>
+        <ul>
+          <li><strong>Resumí y sintetizá:</strong> Escribí respuestas directas, concretas y de pocas oraciones.</li>
+          <li><strong>Números y montos en letras:</strong> Escribí números, precios y tiempos en letras para evitar cortes o trabas.</li>
+        </ul>
+      </div>
+      <div class="campo-grupo">
+        <label for="inp-nombre">Nombre comercial del proyecto o plan</label>
+        <input type="text" id="inp-nombre" />
+      </div>
+      <div class="fila-dos">
+        <div class="campo-grupo">
+          <label for="inp-autor">Alumno / Curso</label>
+          <input type="text" id="inp-autor" />
+        </div>
+        <div class="campo-grupo">
+          <label for="inp-precio">Precio base (en letras para mejor lectura por voz)</label>
+          <input type="text" id="inp-precio" />
+        </div>
+      </div>
+      <div class="campo-grupo">
+        <label for="sel-voz-editor">Voz predeterminada (del celular o computadora)</label>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <select id="sel-voz-editor" class="campo-select" style="flex:1; min-width:220px;"></select>
+          <button type="button" class="btn-probar-voz" id="btn-probar-editor">▶ Probar esta voz</button>
+        </div>
+      </div>
+      <div class="campo-grupo">
+        <label for="txt-bienvenida">Mensaje inicial de bienvenida</label>
+        <textarea id="txt-bienvenida"></textarea>
+      </div>
+      <div class="preguntas-titulo">Etapas del plan de negocios</div>
+      <div id="contenedor-qa"></div>
+      <button type="button" class="btn-agregar" id="btn-agregar-qa">+ Agregar pregunta extra</button>
+      <div class="acciones-guardar">
+        <button type="button" class="btn-guardar" id="btn-guardar">💾 Guardar y pasar a Modo Stand</button>
+        <button type="button" class="btn-descargar" id="btn-descargar">⬇️ Descargar archivo listo (.html)</button>
+        <button type="button" class="btn-reset" id="btn-reset">↩️ Restaurar base</button>
+      </div>
+      <div class="msg-guardado" id="msg-guardado"></div>
+    </div>
+  </div>
+  <script id="datos-incrustados" type="application/json">{}</script>
+  <script>
+    const CLAVE_STORAGE = "revalo_mi_voz_plan_negocios_v2";
+    function leerDatosIncrustados() {
+      try { return JSON.parse(document.getElementById("datos-incrustados").textContent.trim()); }
+      catch (e) { return { nombre: "Mi Proyecto", autor: "", precio: "", vozNombre: "", bienvenida: "", preguntas: [] }; }
+    }
+    let datosProyecto = leerDatosIncrustados();
+    let vocesDisponibles = [];
+    let utteranceActiva = null;
+    let colaVoz = [];
+    let indiceColaVoz = 0;
+    let idReproduccionVoz = 0;
+
+    const selVozStand = document.getElementById("sel-voz-stand");
+    const selVozEditor = document.getElementById("sel-voz-editor");
+    const estadoVoz = document.getElementById("estado-voz");
+
+    function poblarVoces() {
+      if (!("speechSynthesis" in window)) return;
+      const lista = window.speechSynthesis.getVoices();
+      if (!lista || !lista.length) return;
+      vocesDisponibles = [...lista].sort((a, b) => (a.lang.toLowerCase().startsWith("es") ? 0 : 1) - (b.lang.toLowerCase().startsWith("es") ? 0 : 1));
+      [selVozStand, selVozEditor].forEach((selectEl) => {
+        const prev = datosProyecto.vozNombre || selectEl.value;
+        selectEl.innerHTML = "";
+        vocesDisponibles.forEach((v) => {
+          const opt = document.createElement("option");
+          opt.value = v.name;
+          opt.textContent = `${v.name} (${v.lang})`;
+          selectEl.appendChild(opt);
+        });
+        if (vocesDisponibles.some(v => v.name === prev)) {
+          selectEl.value = prev;
+        } else {
+          const vozEs = vocesDisponibles.find(v => v.lang.toLowerCase().includes("es-ar")) || vocesDisponibles.find(v => v.lang.toLowerCase().startsWith("es"));
+          if (vozEs) { selectEl.value = vozEs.name; datosProyecto.vozNombre = vozEs.name; }
+        }
+      });
+    }
+    if ("speechSynthesis" in window) {
+      poblarVoces();
+      window.speechSynthesis.onvoiceschanged = poblarVoces;
+      setTimeout(poblarVoces, 300);
+      setTimeout(poblarVoces, 1000);
+    }
+
+    function prepararTextoParaVoz(texto) {
+      return String(texto || "")
+        .replace(/https?:\/\/\S+/gi, " enlace disponible en la ficha del proyecto ")
+        .replace(/\$/g, " pesos ")
+        .replace(/%/g, " por ciento ")
+        .replace(/\bhs\b/gi, " horas ")
+        .replace(/\b(\d+)\.(\d{3})\b/g, "$1 mil $2");
+    }
+
+    function dividirTextoParaVoz(texto) {
+      const limpio = prepararTextoParaVoz(texto).replace(/\s+/g, " ").trim();
+      if (!limpio) return [];
+      const oraciones = limpio.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [limpio];
+      const partes = [];
+      oraciones.forEach((oracion) => {
+        let restante = oracion.trim();
+        while (restante.length > 180) {
+          let corte = restante.lastIndexOf(" ", 180);
+          if (corte < 80) corte = 180;
+          partes.push(restante.slice(0, corte).trim());
+          restante = restante.slice(corte).trim();
+        }
+        if (restante) partes.push(restante);
+      });
+      return partes;
+    }
+
+    function reproducirSiguienteParte(idActual) {
+      if (idActual !== idReproduccionVoz) return;
+      if (indiceColaVoz >= colaVoz.length) {
+        estadoVoz.textContent = "Listo para otra consulta";
+        utteranceActiva = null;
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(colaVoz[indiceColaVoz++]);
+      utteranceActiva = utter;
+      const nombreElegido = selVozStand.value || datosProyecto.vozNombre;
+      const vozElegida = vocesDisponibles.find(v => v.name === nombreElegido) || vocesDisponibles.find(v => v.lang.toLowerCase().startsWith("es"));
+      if (vozElegida) { utter.voice = vozElegida; utter.lang = vozElegida.lang; } else { utter.lang = "es-AR"; }
+      utter.rate = 0.95;
+      utter.onstart = () => { estadoVoz.textContent = `Reproduciendo con: ${vozElegida ? vozElegida.name : "voz predeterminada"}`; };
+      utter.onend = () => { if (idActual === idReproduccionVoz) setTimeout(() => reproducirSiguienteParte(idActual), 180); };
+      utter.onerror = (err) => {
+        if (idActual !== idReproduccionVoz || err.error === "canceled" || err.error === "interrupted") return;
+        setTimeout(() => reproducirSiguienteParte(idActual), 250);
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function hablar(texto, actualizarCaja = true) {
+      if (actualizarCaja) cajaRespuesta.textContent = texto;
+      if (!("speechSynthesis" in window)) return;
+      idReproduccionVoz++;
+      const idActual = idReproduccionVoz;
+      window.speechSynthesis.cancel();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+      if (!vocesDisponibles.length) poblarVoces();
+      colaVoz = dividirTextoParaVoz(texto);
+      indiceColaVoz = 0;
+      if (colaVoz.length) setTimeout(() => reproducirSiguienteParte(idActual), 250);
+    }
+
+    document.getElementById("btn-probar-stand").onclick = () => hablar(`Hola, soy la voz elegida para ${datosProyecto.nombre || "este proyecto"}.`, false);
+    document.getElementById("btn-probar-editor").onclick = () => hablar(`Hola, así suena la voz seleccionada para ${inpNombre.value.trim() || "tu proyecto"}.`, false);
+
+    const tabBtns = document.querySelectorAll(".tab-btn");
+    const panels = document.querySelectorAll(".panel");
+    tabBtns.forEach((btn) => {
+      btn.onclick = () => {
+        tabBtns.forEach(b => b.classList.remove("activa"));
+        panels.forEach(p => p.classList.remove("activa"));
+        btn.classList.add("activa");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("activa");
+        if (btn.dataset.tab === "editor") llenarFormularioEditor();
+      };
+    });
+
+    const badgeAutor = document.getElementById("badge-autor");
+    const pillPrecio = document.getElementById("pill-precio");
+    const tituloProyecto = document.getElementById("titulo-proyecto");
+    const cajaRespuesta = document.getElementById("caja-respuesta");
+    const listaPreguntas = document.getElementById("lista-preguntas");
+    const btnMic = document.getElementById("btn-mic");
+    const btnStop = document.getElementById("btn-stop");
+
+    function escaparHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function obtenerPreguntasEfectivas() {
+      const lista = [...(datosProyecto.preguntas || [])].filter(i => i.pregunta || i.respuesta);
+      if (datosProyecto.precio && !lista.some(i => i.etapa === "PRECIO BASE")) {
+        lista.unshift({
+          etapa: "PRECIO BASE",
+          tituloEtapa: "VALOR DE REFERENCIA",
+          pregunta: "¿Cuál es el precio base del proyecto?",
+          respuesta: `El precio base de ${datosProyecto.nombre || "este proyecto"} es de ${datosProyecto.precio}.`
+        });
+      }
+      return lista;
+    }
+
+    function renderizarStand() {
+      badgeAutor.textContent = datosProyecto.autor || "Proyecto Personal";
+      pillPrecio.textContent = datosProyecto.precio ? `Precio base: ${datosProyecto.precio}` : "Precio base: A consultar";
+      tituloProyecto.textContent = datosProyecto.nombre || "Mi Proyecto";
+      cajaRespuesta.textContent = datosProyecto.bienvenida || "¡Hola! Tocá una pregunta para escuchar.";
+      listaPreguntas.innerHTML = "";
+      obtenerPreguntasEfectivas().forEach((item) => {
+        const btn = document.createElement("button");
+        btn.className = "btn-pregunta";
+        btn.innerHTML = `
+          ${item.etapa ? `<span class="etapa-tag">${escaparHtml(item.etapa)}</span>` : ""}
+          ${item.tituloEtapa ? `<span class="etapa-titulo-btn">${escaparHtml(item.tituloEtapa)}</span>` : ""}
+          <span class="etapa-preg-btn">${escaparHtml(item.pregunta || "Ver información")}</span>
+        `;
+        btn.onclick = () => hablar(item.respuesta || item.pregunta, true);
+        listaPreguntas.appendChild(btn);
+      });
+    }
+
+    const inpNombre = document.getElementById("inp-nombre");
+    const inpAutor = document.getElementById("inp-autor");
+    const inpPrecio = document.getElementById("inp-precio");
+    const txtBienvenida = document.getElementById("txt-bienvenida");
+    const contenedorQA = document.getElementById("contenedor-qa");
+    const btnAgregarQA = document.getElementById("btn-agregar-qa");
+    const btnGuardar = document.getElementById("btn-guardar");
+    const btnDescargar = document.getElementById("btn-descargar");
+    const btnReset = document.getElementById("btn-reset");
+    const msgGuardado = document.getElementById("msg-guardado");
+
+    function crearBloqueQA(etapa = "EXTRA", tituloEtapa = "CONSULTA ADICIONAL", pregunta = "", respuesta = "") {
+      const card = document.createElement("div");
+      card.className = "qa-card";
+      card.innerHTML = `
+        <div class="qa-top">
+          <div><span class="etapa-badge-ed">${escaparHtml(etapa)}</span> <span class="etapa-titulo-ed">${escaparHtml(tituloEtapa)}</span></div>
+          <button type="button" class="btn-quitar">Quitar</button>
+        </div>
+        <input type="hidden" class="qa-etapa" value="${escaparHtml(etapa)}" />
+        <input type="hidden" class="qa-titulo-etapa" value="${escaparHtml(tituloEtapa)}" />
+        <div class="campo-grupo"><label>Pregunta orientadora</label><input type="text" class="qa-preg" value="${escaparHtml(pregunta)}" /></div>
+        <div class="campo-grupo" style="margin-bottom:0;"><label>Respuesta resumida y sintetizada</label><textarea class="qa-resp">${escaparHtml(respuesta)}</textarea></div>
+      `;
+      card.querySelector(".btn-quitar").onclick = () => card.remove();
+      contenedorQA.appendChild(card);
+    }
+
+    function llenarFormularioEditor() {
+      inpNombre.value = datosProyecto.nombre || "";
+      inpAutor.value = datosProyecto.autor || "";
+      inpPrecio.value = datosProyecto.precio || "";
+      txtBienvenida.value = datosProyecto.bienvenida || "";
+      if (datosProyecto.vozNombre) selVozEditor.value = datosProyecto.vozNombre;
+      contenedorQA.innerHTML = "";
+      (datosProyecto.preguntas || []).forEach(qa => crearBloqueQA(qa.etapa, qa.tituloEtapa, qa.pregunta, qa.respuesta));
+      msgGuardado.textContent = "";
+    }
+
+    function recogerFormulario() {
+      const nuevasPreguntas = [];
+      contenedorQA.querySelectorAll(".qa-card").forEach((t) => {
+        const etapa = t.querySelector(".qa-etapa").value.trim() || "EXTRA";
+        const tituloEtapa = t.querySelector(".qa-titulo-etapa").value.trim() || "";
+        const p = t.querySelector(".qa-preg").value.trim();
+        const r = t.querySelector(".qa-resp").value.trim();
+        if (p || r) nuevasPreguntas.push({ etapa, tituloEtapa, pregunta: p || "Consulta", respuesta: r || p });
+      });
+      return {
+        nombre: inpNombre.value.trim() || "Mi Proyecto",
+        autor: inpAutor.value.trim() || "Proyecto Personal",
+        precio: inpPrecio.value.trim(),
+        vozNombre: selVozEditor.value || selVozStand.value || "",
+        bienvenida: txtBienvenida.value.trim() || "¡Hola! Tocá una pregunta para escuchar.",
+        preguntas: nuevasPreguntas
+      };
+    }
+
+    btnAgregarQA.onclick = () => crearBloqueQA("EXTRA", "CONSULTA ADICIONAL", "", "");
+    btnGuardar.onclick = () => {
+      datosProyecto = recogerFormulario();
+      renderizarStand();
+      msgGuardado.textContent = "¡Guardado!";
+      document.querySelector('.tab-btn[data-tab="stand"]').click();
+    };
+    btnDescargar.onclick = () => {
+      datosProyecto = recogerFormulario();
+      renderizarStand();
+      document.getElementById("datos-incrustados").textContent = "\n" + JSON.stringify(datosProyecto, null, 2) + "\n  ";
+      const htmlCompleto = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const blob = new Blob([htmlCompleto], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const slug = (datosProyecto.nombre || "proyecto").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `voz-${slug || "proyecto"}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      msgGuardado.textContent = `Descargado voz-${slug || "proyecto"}.html`;
+    };
+    btnReset.onclick = () => {
+      datosProyecto = leerDatosIncrustados();
+      llenarFormularioEditor();
+      renderizarStand();
+    };
+    btnStop.onclick = () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); };
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.lang = "es-AR";
+      recognition.interimResults = false;
+      btnMic.onclick = () => {
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        try { recognition.start(); btnMic.classList.add("escuchando"); btnMic.textContent = "🎙️ Escuchando..."; }
+        catch (e) { estadoVoz.textContent = "Usá los botones de abajo."; }
+      };
+      recognition.onresult = (event) => {
+        const dicho = event.results[0][0].transcript.toLowerCase();
+        if (dicho.match(/precio|cuesta|sale|valor|cuánto|cuanto/) && datosProyecto.precio) {
+          hablar(`El precio base de ${datosProyecto.nombre || "este proyecto"} es de ${datosProyecto.precio}.`, true);
+          return;
+        }
+        const palabras = dicho.split(/\s+/).filter(p => p.length > 3);
+        let mejor = null, max = 0;
+        obtenerPreguntasEfectivas().forEach((item) => {
+          const texto = `${item.etapa || ""} ${item.tituloEtapa || ""} ${item.pregunta || ""} ${item.respuesta || ""}`.toLowerCase();
+          let pts = 0;
+          palabras.forEach(w => { if (texto.includes(w)) pts++; });
+          if (pts > max) { max = pts; mejor = item; }
+        });
+        hablar(mejor && max > 0 ? mejor.respuesta : "No encontré esa consulta exacta. Tocá alguna etapa de abajo.", true);
+      };
+      recognition.onend = () => { btnMic.classList.remove("escuchando"); btnMic.textContent = "🎤 Hacer pregunta por voz"; };
+    } else {
+      btnMic.style.display = "none";
+    }
+    renderizarStand();
+  </script>
+</body>
+</html>
+  </template>
+
+  <script>
+    const inpArchivos = document.getElementById("inp-archivos");
+    const btnProcesar = document.getElementById("btn-procesar");
+    const estado = document.getElementById("estado");
+
+    function extraerJsonDeHtmlViejo(contenidoHtml) {
+      const match = contenidoHtml.match(/<script[^>]*id=["']datos-incrustados["'][^>]*>([\s\S]*?)<\/script>/i);
+      if (!match || !match[1]) return null;
+      try {
+        return JSON.parse(match[1].trim());
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function construirHtmlActualizado(datos) {
+      const plantillaHtml = document.getElementById("plantilla-actualizada").innerHTML.trim();
+      const jsonFormateado = "\n" + JSON.stringify(datos, null, 2) + "\n  ";
+      return plantillaHtml.replace(
+        /(<script[^>]*id=["']datos-incrustados["'][^>]*>)[\s\S]*?(<\/script>)/i,
+        `$1${jsonFormateado}$2`
+      );
+    }
+
+    function limpiarSlug(texto) {
+      return String(texto || "proyecto")
+        .toLowerCase()
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "proyecto";
+    }
+
+    btnProcesar.onclick = async () => {
+      const archivos = Array.from(inpArchivos.files || []);
+      if (!archivos.length) {
+        estado.className = "estado err";
+        estado.textContent = "Primero seleccioná al menos un archivo .html viejo.";
+        return;
+      }
+
+      let actualizados = 0;
+      let fallidos = [];
+
+      for (const archivo of archivos) {
+        const texto = await archivo.text();
+        const datos = extraerJsonDeHtmlViejo(texto);
+        if (!datos || typeof datos !== "object") {
+          fallidos.push(archivo.name);
+          continue;
+        }
+
+        const htmlNuevo = construirHtmlActualizado(datos);
+        const blob = new Blob([htmlNuevo], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const nombreSalida = archivo.name.startsWith("voz-")
+          ? archivo.name
+          : `voz-${limpiarSlug(datos.nombre || archivo.name.replace(/\.html$/i, ""))}.html`;
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombreSalida;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        actualizados++;
+
+        await new Promise(r => setTimeout(r, 200));
+      }
+
+      if (actualizados > 0 && fallidos.length === 0) {
+        estado.className = "estado ok";
+        estado.textContent = `Listo: se actualizaron y descargaron ${actualizados} archivo(s) con lectura por tramos sin cortes.`;
+      } else if (actualizados > 0) {
+        estado.className = "estado";
+        estado.textContent = `Se actualizaron ${actualizados} archivo(s). No se pudieron leer datos en: ${fallidos.join(", ")}.`;
+      } else {
+        estado.className = "estado err";
+        estado.textContent = `No se encontraron datos incrustados válidos en: ${fallidos.join(", ")}.`;
+      }
+    };
+  </script>
+</body>
+</html>
