@@ -1,6 +1,3 @@
-HTML
-
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -111,7 +108,7 @@ HTML
     <span class="badge">Herramienta rápida para el stand</span>
     <h1>Actualizador de Archivos de Voz</h1>
     <p class="subtitle">
-      Seleccioná uno o varios archivos <strong>.html</strong> viejos de los chicos (los que se cortaban). Se extraerán sus datos cargados y se descargará la versión nueva con lectura por tramos sin cortes.
+      Seleccioná uno o varios archivos <strong>.html</strong> de los chicos. Se conservarán sus datos cargados y se descargará la versión actualizada con lectura sin cortes y velocidad regulable de 0.7x a 1.5x.
     </p>
 
     <div class="caja-carga">
@@ -126,7 +123,7 @@ HTML
     <div class="estado" id="estado">Esperando archivo(s) .html...</div>
   </div>
 
-  <!-- Plantilla base actualizada con lectura por tramos sin cortes -->
+  <!-- Plantilla base actualizada con lectura por tramos y control de velocidad (0.7x a 1.5x) -->
   <template id="plantilla-actualizada">
 <!DOCTYPE html>
 <html lang="es">
@@ -229,10 +226,10 @@ HTML
       background: #131922;
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 12px 14px;
       margin-bottom: 16px;
       display: flex;
-      gap: 10px;
+      gap: 12px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -251,6 +248,24 @@ HTML
       border-radius: 8px;
       padding: 8px 10px;
       font-size: 0.9rem;
+    }
+    .velocidad-grupo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 210px;
+    }
+    .velocidad-grupo input[type="range"] {
+      width: 110px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .vel-valor {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 42px;
+      text-align: center;
     }
     .btn-probar-voz {
       background: #2d3748;
@@ -466,8 +481,13 @@ HTML
         <p class="subtitle">Tocá una etapa o usá el micrófono para conocer el plan de negocios</p>
       </header>
       <div class="barra-voz">
-        <label for="sel-voz-stand">🔊 Voz del dispositivo:</label>
+        <label for="sel-voz-stand">🔊 Voz:</label>
         <select id="sel-voz-stand"></select>
+        <div class="velocidad-grupo">
+          <label for="rng-vel-stand">⚡ Velocidad:</label>
+          <input type="range" id="rng-vel-stand" min="0.7" max="1.5" step="0.05" value="0.95" />
+          <span class="vel-valor" id="lbl-vel-stand">0.95x</span>
+        </div>
         <button type="button" class="btn-probar-voz" id="btn-probar-stand">▶ Probar voz</button>
       </div>
       <div class="respuesta-box" id="caja-respuesta">¡Hola! Tocá cualquiera de los botones de abajo o apretá "Hacer pregunta por voz".</div>
@@ -506,11 +526,17 @@ HTML
           <input type="text" id="inp-precio" />
         </div>
       </div>
-      <div class="campo-grupo">
-        <label for="sel-voz-editor">Voz predeterminada (del celular o computadora)</label>
-        <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <select id="sel-voz-editor" class="campo-select" style="flex:1; min-width:220px;"></select>
-          <button type="button" class="btn-probar-voz" id="btn-probar-editor">▶ Probar esta voz</button>
+      <div class="fila-dos">
+        <div class="campo-grupo">
+          <label for="sel-voz-editor">Voz predeterminada (del celular o computadora)</label>
+          <select id="sel-voz-editor" class="campo-select"></select>
+        </div>
+        <div class="campo-grupo">
+          <label for="rng-vel-editor">Velocidad de lectura (<span id="lbl-vel-editor">0.95x</span>)</label>
+          <div style="display:flex; align-items:center; gap:10px; padding-top:8px;">
+            <input type="range" id="rng-vel-editor" min="0.7" max="1.5" step="0.05" value="0.95" style="flex:1; accent-color:var(--accent); cursor:pointer;" />
+            <button type="button" class="btn-probar-voz" id="btn-probar-editor">▶ Probar</button>
+          </div>
         </div>
       </div>
       <div class="campo-grupo">
@@ -533,9 +559,13 @@ HTML
     const CLAVE_STORAGE = "revalo_mi_voz_plan_negocios_v2";
     function leerDatosIncrustados() {
       try { return JSON.parse(document.getElementById("datos-incrustados").textContent.trim()); }
-      catch (e) { return { nombre: "Mi Proyecto", autor: "", precio: "", vozNombre: "", bienvenida: "", preguntas: [] }; }
+      catch (e) { return { nombre: "Mi Proyecto", autor: "", precio: "", vozNombre: "", velocidad: 0.95, bienvenida: "", preguntas: [] }; }
     }
     let datosProyecto = leerDatosIncrustados();
+    if (typeof datosProyecto.velocidad !== "number" || isNaN(datosProyecto.velocidad)) {
+      datosProyecto.velocidad = 0.95;
+    }
+
     let vocesDisponibles = [];
     let utteranceActiva = null;
     let colaVoz = [];
@@ -544,7 +574,26 @@ HTML
 
     const selVozStand = document.getElementById("sel-voz-stand");
     const selVozEditor = document.getElementById("sel-voz-editor");
+    const rngVelStand = document.getElementById("rng-vel-stand");
+    const rngVelEditor = document.getElementById("rng-vel-editor");
+    const lblVelStand = document.getElementById("lbl-vel-stand");
+    const lblVelEditor = document.getElementById("lbl-vel-editor");
     const estadoVoz = document.getElementById("estado-voz");
+
+    function aplicarVelocidadVisual(vel) {
+      const num = Math.min(1.5, Math.max(0.7, Number(vel) || 0.95));
+      datosProyecto.velocidad = num;
+      rngVelStand.value = num;
+      rngVelEditor.value = num;
+      const textoVel = `${num.toFixed(2).replace(/\.?0+$/, "")}x`;
+      lblVelStand.textContent = textoVel;
+      lblVelEditor.textContent = textoVel;
+    }
+
+    aplicarVelocidadVisual(datosProyecto.velocidad);
+
+    rngVelStand.oninput = () => aplicarVelocidadVisual(rngVelStand.value);
+    rngVelEditor.oninput = () => aplicarVelocidadVisual(rngVelEditor.value);
 
     function poblarVoces() {
       if (!("speechSynthesis" in window)) return;
@@ -614,8 +663,8 @@ HTML
       const nombreElegido = selVozStand.value || datosProyecto.vozNombre;
       const vozElegida = vocesDisponibles.find(v => v.name === nombreElegido) || vocesDisponibles.find(v => v.lang.toLowerCase().startsWith("es"));
       if (vozElegida) { utter.voice = vozElegida; utter.lang = vozElegida.lang; } else { utter.lang = "es-AR"; }
-      utter.rate = 0.95;
-      utter.onstart = () => { estadoVoz.textContent = `Reproduciendo con: ${vozElegida ? vozElegida.name : "voz predeterminada"}`; };
+      utter.rate = datosProyecto.velocidad || 0.95;
+      utter.onstart = () => { estadoVoz.textContent = `Reproduciendo (${utter.rate}x) con: ${vozElegida ? vozElegida.name : "voz predeterminada"}`; };
       utter.onend = () => { if (idActual === idReproduccionVoz) setTimeout(() => reproducirSiguienteParte(idActual), 180); };
       utter.onerror = (err) => {
         if (idActual !== idReproduccionVoz || err.error === "canceled" || err.error === "interrupted") return;
@@ -638,7 +687,10 @@ HTML
     }
 
     document.getElementById("btn-probar-stand").onclick = () => hablar(`Hola, soy la voz elegida para ${datosProyecto.nombre || "este proyecto"}.`, false);
-    document.getElementById("btn-probar-editor").onclick = () => hablar(`Hola, así suena la voz seleccionada para ${inpNombre.value.trim() || "tu proyecto"}.`, false);
+    document.getElementById("btn-probar-editor").onclick = () => {
+      aplicarVelocidadVisual(rngVelEditor.value);
+      hablar(`Hola, así suena la voz seleccionada para ${inpNombre.value.trim() || "tu proyecto"}.`, false);
+    };
 
     const tabBtns = document.querySelectorAll(".tab-btn");
     const panels = document.querySelectorAll(".panel");
@@ -729,6 +781,7 @@ HTML
       inpAutor.value = datosProyecto.autor || "";
       inpPrecio.value = datosProyecto.precio || "";
       txtBienvenida.value = datosProyecto.bienvenida || "";
+      aplicarVelocidadVisual(datosProyecto.velocidad);
       if (datosProyecto.vozNombre) selVozEditor.value = datosProyecto.vozNombre;
       contenedorQA.innerHTML = "";
       (datosProyecto.preguntas || []).forEach(qa => crearBloqueQA(qa.etapa, qa.tituloEtapa, qa.pregunta, qa.respuesta));
@@ -749,6 +802,7 @@ HTML
         autor: inpAutor.value.trim() || "Proyecto Personal",
         precio: inpPrecio.value.trim(),
         vozNombre: selVozEditor.value || selVozStand.value || "",
+        velocidad: Number(rngVelEditor.value) || 0.95,
         bienvenida: txtBienvenida.value.trim() || "¡Hola! Tocá una pregunta para escuchar.",
         preguntas: nuevasPreguntas
       };
@@ -757,12 +811,14 @@ HTML
     btnAgregarQA.onclick = () => crearBloqueQA("EXTRA", "CONSULTA ADICIONAL", "", "");
     btnGuardar.onclick = () => {
       datosProyecto = recogerFormulario();
+      aplicarVelocidadVisual(datosProyecto.velocidad);
       renderizarStand();
       msgGuardado.textContent = "¡Guardado!";
       document.querySelector('.tab-btn[data-tab="stand"]').click();
     };
     btnDescargar.onclick = () => {
       datosProyecto = recogerFormulario();
+      aplicarVelocidadVisual(datosProyecto.velocidad);
       renderizarStand();
       document.getElementById("datos-incrustados").textContent = "\n" + JSON.stringify(datosProyecto, null, 2) + "\n  ";
       const htmlCompleto = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
@@ -780,6 +836,7 @@ HTML
     };
     btnReset.onclick = () => {
       datosProyecto = leerDatosIncrustados();
+      aplicarVelocidadVisual(datosProyecto.velocidad);
       llenarFormularioEditor();
       renderizarStand();
     };
@@ -837,8 +894,9 @@ HTML
     }
 
     function construirHtmlActualizado(datos) {
+      const datosConVelocidad = Object.assign({ velocidad: 0.95 }, datos);
       const plantillaHtml = document.getElementById("plantilla-actualizada").innerHTML.trim();
-      const jsonFormateado = "\n" + JSON.stringify(datos, null, 2) + "\n  ";
+      const jsonFormateado = "\n" + JSON.stringify(datosConVelocidad, null, 2) + "\n  ";
       return plantillaHtml.replace(
         /(<script[^>]*id=["']datos-incrustados["'][^>]*>)[\s\S]*?(<\/script>)/i,
         `$1${jsonFormateado}$2`
@@ -857,7 +915,7 @@ HTML
       const archivos = Array.from(inpArchivos.files || []);
       if (!archivos.length) {
         estado.className = "estado err";
-        estado.textContent = "Primero seleccioná al menos un archivo .html viejo.";
+        estado.textContent = "Primero seleccioná al menos un archivo .html.";
         return;
       }
 
@@ -893,7 +951,7 @@ HTML
 
       if (actualizados > 0 && fallidos.length === 0) {
         estado.className = "estado ok";
-        estado.textContent = `Listo: se actualizaron y descargaron ${actualizados} archivo(s) con lectura por tramos sin cortes.`;
+        estado.textContent = `Listo: se actualizaron y descargaron ${actualizados} archivo(s) con lectura sin cortes y velocidad regulable (0.7x a 1.5x).`;
       } else if (actualizados > 0) {
         estado.className = "estado";
         estado.textContent = `Se actualizaron ${actualizados} archivo(s). No se pudieron leer datos en: ${fallidos.join(", ")}.`;
