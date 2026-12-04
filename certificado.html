@@ -326,7 +326,6 @@
     }
 
     async function evaluarPremiosProyecto(idProyecto) {
-      // Todos los proyectos validados reciben su Certificado de Participación
       const listado = [{
         rubro: "Participación Institucional",
         titulo: "Certificado de Participación",
@@ -359,23 +358,19 @@
         const capVotos = promGeneral * 10000;
         const capitalTotal = invTecnica + capInversores + capVotos;
 
-        // 3 categorías de voto público:
-        // 1. Idea e Innovación
-        // 2. Presentación y Redes / Video
-        // 3. Viabilidad y Utilidad
         const catInnovacion = obtenerPromedioCategoria(
           votosP,
-          ['innovacion', 'idea_innovacion', 'idea'],
+          ['puntuacion_idea', 'innovacion', 'idea_innovacion', 'idea'],
           promGeneral
         );
         const catPresentacion = obtenerPromedioCategoria(
           votosP,
-          ['presentacion', 'presentacion_redes', 'redes', 'video'],
+          ['puntuacion_presentacion', 'presentacion', 'presentacion_redes', 'redes', 'video'],
           promGeneral
         );
         const catViabilidad = obtenerPromedioCategoria(
           votosP,
-          ['viabilidad', 'utilidad', 'viabilidad_utilidad'],
+          ['puntuacion_viabilidad', 'viabilidad', 'utilidad', 'viabilidad_utilidad'],
           promGeneral
         );
 
@@ -390,7 +385,7 @@
         };
       });
 
-      // 1. Podio Ranking General (Capital Total / Inversión) - Top 6 según rendimiento real
+      // 1. Podio Ranking General (Capital Total / Inversión) - Top 6
       const rankingGeneral = [...metricas].sort((a, b) => b.capitalTotal - a.capitalTotal);
       const posGeneral = rankingGeneral.findIndex(m => m.id === idProyecto) + 1;
       if (posGeneral >= 1 && posGeneral <= 6) {
