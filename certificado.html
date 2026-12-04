@@ -8,10 +8,65 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
+    /* Certificado en fondo claro de alto contraste (pantalla e impresión) */
+    .cert-hoja {
+      background: linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+      color: #0f172a;
+      border: 3px solid #b45309;
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.35);
+      position: relative;
+    }
+    .cert-marco-interno {
+      border: 1.5px solid #cbd5e1;
+      outline: 2px solid rgba(180, 83, 9, 0.25);
+      outline-offset: 6px;
+    }
+    .cert-titulo-claro {
+      color: #78350f;
+    }
+    .cert-faja-nombre {
+      background-color: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      color: #0f172a;
+    }
+
     @media print {
-      .no-print { display: none !important; }
-      body { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .cert-card { border: 4px solid #f59e0b !important; box-shadow: none !important; margin: 0 auto !important; width: 100% !important; max-width: 1000px !important; }
+      @page {
+        size: A4 landscape;
+        margin: 10mm;
+      }
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .cert-hoja {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 3px solid #92400e !important;
+        box-shadow: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+        padding: 28px 36px !important;
+        border-radius: 12px !important;
+      }
+      .cert-marco-interno {
+        padding: 22px 28px !important;
+        border: 1px solid #94a3b8 !important;
+        outline: none !important;
+      }
     }
   </style>
 </head>
@@ -45,13 +100,13 @@
           <i class="fa-solid fa-file-shield"></i>
         </div>
         <h2 class="text-xl font-black text-white">Validación de Certificado</h2>
-        <p class="text-xs text-slate-400 mt-1">Ingresá tus datos para limpiar el formato y desbloquear tus reconocimientos oficiales.</p>
+        <p class="text-xs text-slate-400 mt-1">Ingresá tus datos para consultar tus reconocimientos según tu desempeño en la muestra.</p>
       </div>
 
       <form onsubmit="validarYMostrarBandeja(event)" class="flex flex-col gap-4">
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">ID de tu Proyecto o Plan:</label>
-          <input type="number" id="input-id" required placeholder="Ej: 18" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-amber-400 font-bold focus:outline-none focus:border-amber-500">
+          <input type="number" id="input-id" required placeholder="Ej: 46" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-amber-400 font-bold focus:outline-none focus:border-amber-500">
           <span class="text-[10px] text-slate-500 mt-1 block">Número asignado en el portal.</span>
         </div>
 
@@ -63,7 +118,7 @@
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">Nombre Corto del Emprendimiento:</label>
           <input type="text" id="input-proyecto" required placeholder="Ej: Nizius" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-amber-500">
-          <span class="text-[10px] text-slate-500 mt-1 block">Evita textos largos o descripciones comerciales.</span>
+          <span class="text-[10px] text-slate-500 mt-1 block">Evitá textos largos o descripciones comerciales.</span>
         </div>
 
         <button type="submit" id="btn-generar" class="mt-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-3 px-4 rounded-xl text-sm shadow-lg transition flex items-center justify-center gap-2">
@@ -85,81 +140,85 @@
         </button>
       </div>
 
-      <p class="text-xs text-slate-400 mb-4">El sistema ha validado tu equipo y detectado tus logros. Seleccioná el reconocimiento que deseas visualizar:</p>
+      <p class="text-xs text-slate-400 mb-4">Estos son los certificados habilitados para tu proyecto según los resultados registrados:</p>
 
       <div id="lista-reconocimientos" class="flex flex-col gap-3">
-        <!-- Inyección dinámica de botones -->
+        <!-- Inyección dinámica de certificados correspondientes -->
       </div>
     </div>
 
-    <!-- PASO 3: EL CERTIFICADO VISUAL (CON EL LOGO OFICIAL DE LA ESCUELA) -->
-    <div id="seccion-certificado-visual" class="hidden w-full max-w-4xl bg-slate-950 p-8 md:p-12 rounded-3xl shadow-2xl border-4 border-amber-500 cert-card relative flex flex-col justify-between min-h-[580px]">
-      
-      <!-- Botones flotantes superiores (No se imprimen) -->
-      <div class="absolute top-6 right-6 flex gap-2 no-print">
-        <button onclick="window.print()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs px-4 py-2.5 rounded-xl shadow-lg transition flex items-center gap-1.5">
+    <!-- PASO 3: CERTIFICADO EN FONDO CLARO (LISTO PARA IMPRIMIR EN PAPEL / PDF) -->
+    <div id="seccion-certificado-visual" class="hidden w-full max-w-4xl cert-hoja rounded-3xl p-6 md:p-10 flex flex-col justify-between min-h-[560px]">
+
+      <!-- Barra superior de acciones (No se imprime) -->
+      <div class="flex justify-end gap-2 mb-4 no-print">
+        <button onclick="window.print()" class="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs px-4 py-2.5 rounded-xl shadow transition flex items-center gap-1.5">
           <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
         </button>
-        <button onclick="volverABandeja()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs px-4 py-2.5 rounded-xl transition border border-slate-700">
+        <button onclick="volverABandeja()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl transition border border-slate-300">
           <i class="fa-solid fa-arrow-left"></i> Volver a la Bandeja
         </button>
       </div>
 
-      <!-- Cabecera del Certificado con el Logo Oficial "logo escuela.png" -->
-      <div class="flex justify-between items-start border-b border-slate-800 pb-6 mb-4">
-        <div class="flex items-center gap-4">
-          <div class="w-16 h-16 bg-white rounded-2xl p-1.5 flex items-center justify-center shadow border border-slate-700">
-            <img src="logo%20escuela.png" alt="Logo E.E.S.T. N°1" onerror="this.src='https://via.placeholder.com/60?text=EEST1'" class="max-h-full max-w-full object-contain">
+      <div class="cert-marco-interno rounded-2xl p-6 md:p-8 flex-1 flex flex-col justify-between">
+        <!-- Cabecera del Certificado -->
+        <div class="flex justify-between items-start border-b border-slate-300 pb-4 mb-4 gap-4">
+          <div class="flex items-center gap-4">
+            <div class="w-16 h-16 bg-white rounded-2xl p-1.5 flex items-center justify-center border border-slate-300 shrink-0">
+              <img src="logo%20escuela.png" alt="Logo E.E.S.T. N°1" onerror="this.src='https://via.placeholder.com/60?text=EEST1'" class="max-h-full max-w-full object-contain">
+            </div>
+            <div>
+              <h3 class="text-base font-black text-slate-900 tracking-wider">E.E.S.T. N°1 BRAGADO</h3>
+              <p class="text-[11px] font-bold text-slate-600 uppercase">EDUCACIÓN TÉCNICO PROFESIONAL &bull; PEDRO NÚÑEZ</p>
+              <p id="cert-rubro-etiqueta" class="text-[11px] font-bold text-amber-800 mt-0.5">Muestra Anual de Emprendimientos Técnicos</p>
+            </div>
           </div>
-          <div>
-            <h3 class="text-base font-black text-white tracking-wider">E.E.S.T. N°1 BRAGADO</h3>
-            <p class="text-[11px] font-semibold text-slate-400">EDUCACIÓN TÉCNICO PROFESIONAL &bull; PEDRO NÚÑEZ</p>
-          </div>
-        </div>
-        <div class="text-right hidden sm:block pt-2">
-          <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Muestra Anual 2026</span>
-          <span class="text-[10px] font-black text-amber-400 bg-amber-500/10 border border-amber-500/30 px-3 py-1 rounded-lg uppercase tracking-wider mt-1 inline-block">Reconocimiento Institucional</span>
-        </div>
-      </div>
-
-      <!-- Cuerpo Central del Certificado -->
-      <div class="text-center my-auto py-8">
-        <span class="text-xs font-bold uppercase tracking-widest text-slate-400 block">El establecimiento otorga el presente</span>
-        
-        <h2 id="cert-titulo-principal" class="text-3xl md:text-4xl font-black text-amber-400 tracking-tight my-2">CERTIFICADO DE PARTICIPACIÓN</h2>
-        
-        <p id="cert-subtexto-motivo" class="text-xs md:text-sm text-slate-300 max-w-xl mx-auto mt-2 leading-relaxed">
-          Por el desempeño, desarrollo técnico y presentación comunitaria en la Muestra de Emprendedorismo.
-        </p>
-        
-        <div class="my-6">
-          <span class="text-[10px] uppercase tracking-widest font-black text-slate-500 block">Proyecto / Emprendimiento Técnico:</span>
-          <h3 id="cert-proyecto" class="text-xl md:text-2xl font-black text-white mt-1 italic">"Nizius"</h3>
-        </div>
-
-        <div class="mt-4">
-          <span class="text-[10px] uppercase tracking-widest font-black text-slate-500 block">Integrantes del Equipo:</span>
-          <div class="inline-block mt-2 bg-slate-900 border border-slate-800 rounded-2xl px-8 py-2.5 shadow-inner">
-            <span id="cert-alumno" class="text-base font-black text-slate-100 tracking-wide">Mauro Lovillo</span>
+          <div class="text-right hidden sm:block pt-1">
+            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest block">Ciclo Lectivo 2026</span>
+            <span class="text-[10px] font-black text-amber-900 bg-amber-100 border border-amber-400 px-3 py-1 rounded-lg uppercase tracking-wider mt-1 inline-block">Certificación Oficial</span>
           </div>
         </div>
-      </div>
 
-      <!-- Pie del Certificado -->
-      <div class="flex justify-between items-end border-t border-slate-800 pt-6 mt-6 text-center text-xs text-slate-400">
-        <div>
-          <div class="font-bold text-white mb-0.5">Dirección / Equipo Docente</div>
-          <span class="text-[10px] text-slate-500">E.E.S.T. N°1 Pedro Núñez</span>
+        <!-- Cuerpo Central -->
+        <div class="text-center my-auto py-4">
+          <span class="text-xs font-bold uppercase tracking-widest text-slate-600 block">La institución otorga el presente</span>
+
+          <h2 id="cert-titulo-principal" class="text-2xl md:text-4xl font-black cert-titulo-claro tracking-tight my-2 uppercase">
+            CERTIFICADO DE PARTICIPACIÓN
+          </h2>
+
+          <p id="cert-subtexto-motivo" class="text-xs md:text-sm text-slate-700 max-w-2xl mx-auto mt-2 leading-relaxed font-medium">
+            Por su participación, compromiso y presentación en la Muestra Anual de Emprendimientos Técnicos.
+          </p>
+
+          <div class="my-5">
+            <span class="text-[10px] uppercase tracking-widest font-black text-slate-500 block">Emprendimiento / Proyecto:</span>
+            <h3 id="cert-proyecto" class="text-xl md:text-2xl font-black text-slate-900 mt-1 italic">"Nizius"</h3>
+          </div>
+
+          <div class="mt-3">
+            <span class="text-[10px] uppercase tracking-widest font-black text-slate-500 block">Alumno / Integrante:</span>
+            <div class="inline-block mt-1.5 cert-faja-nombre rounded-2xl px-8 py-2">
+              <span id="cert-alumno" class="text-base font-black text-slate-900 tracking-wide">Mauro Lovillo</span>
+            </div>
+          </div>
         </div>
-        <div class="text-[10px] font-mono text-amber-500/60 uppercase tracking-widest">
-          Sello Oficial Verificado
-        </div>
-        <div>
-          <div class="font-bold text-white mb-0.5" id="cert-fecha">26 de Octubre, 2026</div>
-          <span class="text-[10px] text-slate-500">Fecha de Emisión</span>
+
+        <!-- Pie del Certificado -->
+        <div class="flex justify-between items-end border-t border-slate-300 pt-4 mt-4 text-center text-xs text-slate-700 gap-4">
+          <div class="text-left sm:text-center">
+            <div class="font-bold text-slate-900 mb-0.5">Dirección / Equipo Docente</div>
+            <span class="text-[10px] text-slate-600">E.E.S.T. N°1 Pedro Núñez — Bragado</span>
+          </div>
+          <div class="text-[10px] font-mono font-bold text-amber-800 uppercase tracking-widest">
+            Registro Institucional Verificado
+          </div>
+          <div class="text-right sm:text-center">
+            <div class="font-bold text-slate-900 mb-0.5" id="cert-fecha">4 de diciembre de 2026</div>
+            <span class="text-[10px] text-slate-600">Fecha de Emisión</span>
+          </div>
         </div>
       </div>
-
     </div>
 
   </main>
@@ -175,6 +234,19 @@
     const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     let datosGlobales = {};
+    let reconocimientosDisponibles = [];
+
+    function ordinalEs(n) {
+      const nombres = {
+        1: "1° Puesto",
+        2: "2° Puesto",
+        3: "3° Puesto",
+        4: "4° Puesto",
+        5: "5° Puesto",
+        6: "6° Puesto"
+      };
+      return nombres[n] || `${n}° Puesto`;
+    }
 
     async function validarYMostrarBandeja(e) {
       e.preventDefault();
@@ -182,43 +254,44 @@
       btn.disabled = true;
       btn.innerText = "Verificando en Supabase...";
 
-      const id = document.getElementById('input-id').value;
-      const alumno = document.getElementById('input-alumno').value;
-      const proyecto = document.getElementById('input-proyecto').value;
+      const idIngresado = document.getElementById('input-id').value.trim();
+      const alumno = document.getElementById('input-alumno').value.trim();
+      const proyecto = document.getElementById('input-proyecto').value.trim();
 
-      datosGlobales = { id, alumno, proyecto };
+      datosGlobales = { id: idIngresado, alumno, proyecto };
 
-      // Validar si el proyecto existe en Supabase
-      const { data, error } = await _supabase.from('proyectos').select('*').eq('id', id).single();
+      const { data, error } = await _supabase
+        .from('proyectos')
+        .select('*')
+        .eq('id', idIngresado)
+        .single();
 
       if (error || !data) {
         alert("No se encontró ningún proyecto con el ID ingresado. Verificá el número.");
         btn.disabled = false;
-        btn.innerText = "Consultar Certificados";
+        btn.innerHTML = '<i class="fa-solid fa-certificate"></i> Consultar Certificados';
         return;
       }
 
-      // Evaluar todos los premios y reconocimientos de este proyecto
-      const reconocimientos = await evaluarPremiosProyecto(id);
+      reconocimientosDisponibles = await evaluarPremiosProyecto(data.id);
 
-      // Actualizar texto de la bandeja
       document.getElementById('lbl-saludo').innerText = `¡Hola, ${alumno}!`;
-      document.getElementById('lbl-proyecto-nombre').innerText = `Proyecto: ${proyecto}`;
+      document.getElementById('lbl-proyecto-nombre').innerText = `Proyecto #${data.id}: ${proyecto}`;
 
       const lista = document.getElementById('lista-reconocimientos');
       lista.innerHTML = '';
 
-      reconocimientos.forEach(rec => {
+      reconocimientosDisponibles.forEach((rec, idx) => {
         lista.innerHTML += `
-          <div class="flex items-center justify-between p-4 bg-slate-900 border border-slate-800 rounded-2xl hover:border-amber-500/50 transition">
+          <div class="flex items-center justify-between p-4 bg-slate-900 border border-slate-800 rounded-2xl hover:border-amber-500/50 transition gap-3">
             <div class="flex items-center gap-3.5">
-              <div class="text-2xl ${rec.color}"><i class="${rec.icono}"></i></div>
+              <div class="text-2xl ${rec.color} shrink-0"><i class="${rec.icono}"></i></div>
               <div>
                 <h4 class="text-sm font-bold text-white">${rec.titulo}</h4>
                 <p class="text-xs text-slate-400">${rec.desc}</p>
               </div>
             </div>
-            <button onclick="abrirCertificadoVisual('${rec.tipo}')" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition shrink-0 flex items-center gap-1.5 shadow">
+            <button onclick="abrirCertificadoVisual(${idx})" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl transition shrink-0 flex items-center gap-1.5 shadow">
               <i class="fa-solid fa-eye"></i> Ver Certificado
             </button>
           </div>
@@ -229,96 +302,180 @@
       document.getElementById('seccion-bandeja').classList.remove('hidden');
 
       btn.disabled = false;
-      btn.innerText = "Consultar Certificados";
+      btn.innerHTML = '<i class="fa-solid fa-certificate"></i> Consultar Certificados';
     }
 
-    async function evaluarPremiosProyecto(id) {
-      let listado = [{
-        tipo: 'general',
-        titulo: 'Certificado General de Participación',
-        desc: 'Otorgado por completar y presentar el proyecto en la Muestra.',
-        icono: 'fa-certificate',
-        color: 'text-amber-400'
+    function obtenerPromedioCategoria(votosProyecto, camposPosibles, fallbackGeneral) {
+      const valores = [];
+      votosProyecto.forEach(v => {
+        for (const campo of camposPosibles) {
+          if (v && v[campo] !== undefined && v[campo] !== null && v[campo] !== "") {
+            const num = parseFloat(v[campo]);
+            if (!isNaN(num)) {
+              valores.push(num);
+              return;
+            }
+          }
+        }
+        if (typeof fallbackGeneral === "number" && !isNaN(fallbackGeneral)) {
+          valores.push(fallbackGeneral);
+        }
+      });
+      if (!valores.length) return 0;
+      return valores.reduce((a, b) => a + b, 0) / valores.length;
+    }
+
+    async function evaluarPremiosProyecto(idProyecto) {
+      // Todos los proyectos validados reciben su Certificado de Participación
+      const listado = [{
+        rubro: "Participación Institucional",
+        titulo: "Certificado de Participación",
+        desc: "Otorgado por completar y presentar el proyecto en la Muestra Anual de Emprendimientos Técnicos.",
+        motivo: "Por su participación activa, desarrollo del plan de negocios y presentación ante la comunidad educativa.",
+        icono: "fa-certificate",
+        color: "text-amber-400"
       }];
 
-      const { data: votos } = await _supabase.from('votos_publico').select('innovacion, presentacion, puntuacion_promedio').eq('proyecto_id', id);
+      const { data: todosProyectos } = await _supabase.from('proyectos').select('id');
+      const { data: evaluaciones } = await _supabase.from('evaluaciones').select('proyecto_id, nota_final, nota_global');
+      const { data: votos } = await _supabase.from('votos_publico').select('*');
+      const { data: inversiones } = await _supabase.from('inversiones_simuladas').select('proyecto_id, monto_invertido');
 
-      // Para el proyecto ganador (ID 18 u otros destacados), asignamos la colección completa de reconocimientos:
-      listado.push({
-        tipo: 'publico',
-        titulo: 'Premio Voto del Público (Estrellas)',
-        desc: 'Reconocimiento otorgado por la alta valoración de la comunidad.',
-        icono: 'fa-star',
-        color: 'text-amber-400'
+      if (!todosProyectos || !todosProyectos.length) return listado;
+
+      const metricas = todosProyectos.map(p => {
+        const ev = (evaluaciones || []).find(e => e.proyecto_id === p.id);
+        const notaDoc = ev ? parseFloat(ev.nota_final || ev.nota_global || 0) : 0;
+        const invTecnica = notaDoc * 100000;
+
+        const invP = (inversiones || []).filter(i => i.proyecto_id === p.id);
+        const capInversores = invP.reduce((acc, curr) => acc + (parseFloat(curr.monto_invertido) || 0), 0);
+
+        const votosP = (votos || []).filter(v => v.proyecto_id === p.id);
+        const promGeneral = votosP.length
+          ? votosP.reduce((acc, curr) => acc + (parseFloat(curr.puntuacion_promedio) || 0), 0) / votosP.length
+          : 0;
+
+        const capVotos = promGeneral * 10000;
+        const capitalTotal = invTecnica + capInversores + capVotos;
+
+        // 3 categorías de voto público:
+        // 1. Idea e Innovación
+        // 2. Presentación y Redes / Video
+        // 3. Viabilidad y Utilidad
+        const catInnovacion = obtenerPromedioCategoria(
+          votosP,
+          ['innovacion', 'idea_innovacion', 'idea'],
+          promGeneral
+        );
+        const catPresentacion = obtenerPromedioCategoria(
+          votosP,
+          ['presentacion', 'presentacion_redes', 'redes', 'video'],
+          promGeneral
+        );
+        const catViabilidad = obtenerPromedioCategoria(
+          votosP,
+          ['viabilidad', 'utilidad', 'viabilidad_utilidad'],
+          promGeneral
+        );
+
+        return {
+          id: p.id,
+          capitalTotal,
+          promGeneral,
+          totalVotos: votosP.length,
+          catInnovacion,
+          catPresentacion,
+          catViabilidad
+        };
       });
 
-      listado.push({
-        tipo: 'podio',
-        titulo: 'Podio General - Primer Puesto',
-        desc: 'Máxima distinción por la puntuación integral (Técnica + Inversión del Público).',
-        icono: 'fa-trophy',
-        color: 'text-amber-500'
-      });
+      // 1. Podio Ranking General (Capital Total / Inversión) - Top 6 según rendimiento real
+      const rankingGeneral = [...metricas].sort((a, b) => b.capitalTotal - a.capitalTotal);
+      const posGeneral = rankingGeneral.findIndex(m => m.id === idProyecto) + 1;
+      if (posGeneral >= 1 && posGeneral <= 6) {
+        listado.push({
+          rubro: "Ranking General — Capital Total",
+          titulo: `Podio General — ${ordinalEs(posGeneral)}`,
+          desc: `Distinción por alcanzar el ${ordinalEs(posGeneral).toLowerCase()} en el Ranking General de Capital Total.`,
+          motivo: `Por obtener el ${ordinalEs(posGeneral).toLowerCase()} en el Ranking General (Capital Total) de la muestra.`,
+          icono: posGeneral === 1 ? "fa-trophy" : "fa-medal",
+          color: posGeneral === 1 ? "text-amber-400" : "text-slate-300"
+        });
+      }
 
-      listado.push({
-        tipo: 'tecnico',
-        titulo: 'Distinción al Mérito Técnico',
-        desc: 'Excelencia en la formulación, diseño y viabilidad técnica evaluada por profesores.',
-        icono: 'fa-screwdriver-wrench',
-        color: 'text-emerald-400'
-      });
+      // 2. Podio Voto Público General (Estrellas) - Top 3
+      const rankingPublico = [...metricas].sort((a, b) => b.promGeneral - a.promGeneral || b.totalVotos - a.totalVotos);
+      const posPublico = rankingPublico.findIndex(m => m.id === idProyecto) + 1;
+      if (posPublico >= 1 && posPublico <= 3) {
+        listado.push({
+          rubro: "Favoritos del Público — Voto General",
+          titulo: `Voto del Público — ${ordinalEs(posPublico)}`,
+          desc: `Reconocimiento por ubicarse en el ${ordinalEs(posPublico).toLowerCase()} del Voto del Público general.`,
+          motivo: `Por ocupar el ${ordinalEs(posPublico).toLowerCase()} en la valoración general del público.`,
+          icono: "fa-star",
+          color: "text-amber-400"
+        });
+      }
 
-      listado.push({
-        tipo: 'innovacion',
-        titulo: 'Premio a la Innovación Tecnológica',
-        desc: 'Destacado por la alta valoración en "Idea e Innovación".',
-        icono: 'fa-lightbulb',
-        color: 'text-purple-400'
-      });
+      // 3. Top 3 de cada una de las 3 categorías de voto público
+      const categorias = [
+        {
+          campo: "catInnovacion",
+          rubro: "Categoría 1: Idea e Innovación",
+          nombreCorto: "Idea e Innovación",
+          icono: "fa-lightbulb",
+          color: "text-purple-400"
+        },
+        {
+          campo: "catPresentacion",
+          rubro: "Categoría 2: Presentación y Redes / Video",
+          nombreCorto: "Presentación y Redes / Video",
+          icono: "fa-video",
+          color: "text-sky-400"
+        },
+        {
+          campo: "catViabilidad",
+          rubro: "Categoría 3: Viabilidad y Utilidad",
+          nombreCorto: "Viabilidad y Utilidad",
+          icono: "fa-chart-line",
+          color: "text-emerald-400"
+        }
+      ];
 
-      listado.push({
-        tipo: 'creatividad',
-        titulo: 'Premio a la Creatividad y Presentación',
-        desc: 'Reconocimiento sobresaliente en el bloque de presentación y diseño.',
-        icono: 'fa-palette',
-        color: 'text-pink-400'
+      categorias.forEach(cat => {
+        const ordenada = [...metricas].sort((a, b) => b[cat.campo] - a[cat.campo] || b.totalVotos - a.totalVotos);
+        const posCat = ordenada.findIndex(m => m.id === idProyecto) + 1;
+        if (posCat >= 1 && posCat <= 3 && ordenada[posCat - 1][cat.campo] > 0) {
+          listado.push({
+            rubro: cat.rubro,
+            titulo: `${cat.nombreCorto} — ${ordinalEs(posCat)}`,
+            desc: `Reconocimiento por el ${ordinalEs(posCat).toLowerCase()} en ${cat.nombreCorto}.`,
+            motivo: `Por obtener el ${ordinalEs(posCat).toLowerCase()} en la categoría "${cat.nombreCorto}".`,
+            icono: cat.icono,
+            color: cat.color
+          });
+        }
       });
 
       return listado;
     }
 
-    function abrirCertificadoVisual(tipo) {
+    function abrirCertificadoVisual(indice) {
+      const rec = reconocimientosDisponibles[indice];
+      if (!rec) return;
+
       document.getElementById('seccion-bandeja').classList.add('hidden');
       document.getElementById('seccion-certificado-visual').classList.remove('hidden');
 
-      document.getElementById('cert-alumno').innerText = datosGlobales.alumno;
+      document.getElementById('cert-rubro-etiqueta').innerText = rec.rubro;
+      document.getElementById('cert-titulo-principal').innerText = rec.titulo;
+      document.getElementById('cert-subtexto-motivo').innerText = rec.motivo;
       document.getElementById('cert-proyecto').innerText = `"${datosGlobales.proyecto}"`;
-      
+      document.getElementById('cert-alumno').innerText = datosGlobales.alumno;
+
       const hoy = new Date().toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
       document.getElementById('cert-fecha').innerText = hoy;
-
-      const tituloPrin = document.getElementById('cert-titulo-principal');
-      const subMotivo = document.getElementById('cert-subtexto-motivo');
-
-      if (tipo === 'general') {
-        tituloPrin.innerText = "CERTIFICADO DE PARTICIPACIÓN";
-        subMotivo.innerText = "Por el desempeño, desarrollo técnico y presentación comunitaria en la Muestra de Emprendedorismo.";
-      } else if (tipo === 'publico') {
-        tituloPrin.innerText = "PREMIO VOTO DEL PÚBLICO";
-        subMotivo.innerText = "Por haber alcanzado las más altas valoraciones y el apoyo estelar de la comunidad en el portal.";
-      } else if (tipo === 'podio') {
-        tituloPrin.innerText = "DIPLOMA DE HONOR - 1° PUESTO";
-        subMotivo.innerText = "Por obtener el primer puesto en el Podio General, integrando la evaluación técnica y la inversión simulada.";
-      } else if (tipo === 'tecnico') {
-        tituloPrin.innerText = "MÉRITO TÉCNICO DESTACADO";
-        subMotivo.innerText = "Por la excelencia en la formulación, diseño y sólida viabilidad técnica evaluada por el cuerpo docente.";
-      } else if (tipo === 'innovacion') {
-        tituloPrin.innerText = "PREMIO A LA INNOVACIÓN";
-        subMotivo.innerText = "Por plantear una solución tecnológica disruptiva y de alto impacto valorada en la muestra.";
-      } else if (tipo === 'creatividad') {
-        tituloPrin.innerText = "PREMIO A LA CREATIVIDAD";
-        subMotivo.innerText = "Por la sobresaliente originalidad en el diseño visual, la presentación y la estrategia de comunicación.";
-      }
     }
 
     function volverABandeja() {
